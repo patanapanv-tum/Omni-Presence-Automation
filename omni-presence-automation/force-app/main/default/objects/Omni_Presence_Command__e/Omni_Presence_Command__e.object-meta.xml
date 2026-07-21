@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>Command event that tells a specific agent's Omni-Channel console session to change presence status. Published by the presence-automation flows and consumed client-side by the omniPresenceCommandListener utility component (which calls the Omni-Channel Toolkit setServicePresenceStatus). Presence status cannot be changed server-side, so this event bridges the flow to the browser session.</description>
+    <eventType>HighVolume</eventType>
+    <label>Omni Presence Command</label>
+    <pluralLabel>Omni Presence Commands</pluralLabel>
+    <publishBehavior>PublishAfterCommit</publishBehavior>
+</CustomObject>

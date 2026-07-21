@@ -1,0 +1,291 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ============================================================================
+  SFI_Restore_Presence_On_Messaging_Session_End  (TEMPLATE)
+  ============================================================================
+  Record-triggered on MessagingSession (Update, After-Save).
+
+  Behavior:
+    - Fires when MessagingSession.Status transitions to "Ended" on the tracked
+      MessagingChannel.
+    - Locates the handling agent via the most recent AgentWork for that
+      session.
+    - Reads the agent's current presence.
+    - Confirms the agent has NO other active AgentWork (Status Opened or
+      Assigned) for a different WorkItem  ("0% other capacity used").
+    - If all conditions match AND the agent is on either Messaging - Available
+      duplicate, publishes Omni_Presence_Command__e to restore All - Available.
+    - If the agent still has other active work, leaves presence unchanged.
+
+  This complements SFI_Toggle_Messaging_Presence_On_AgentWork by handling the
+  common case where a MessagingSession ends but the AgentWork does not
+  transition to Closed (some contact-center integrations, e.g. Genesys, leave
+  it Opened).
+
+  ORG-SPECIFIC VALUES (replace before deploying):
+    __CHANNEL_ID_MESSAGING__           MessagingChannel Id to track.
+    __STATUS_ID_ALL_AVAILABLE__        ServicePresenceStatus Id for "All - Available".
+    __STATUS_ID_MESSAGING_AVAILABLE_A__ Primary "Messaging - Available" ServicePresenceStatus Id.
+    __STATUS_ID_MESSAGING_AVAILABLE_B__ Duplicate "Messaging - Available" Id (or same as A if no duplicate).
+    __STATUS_DEVNAME_ALL_AVAILABLE__    DeveloperName for All - Available.
+  ============================================================================
+-->
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>66.0</apiVersion>
+    <description>Record-triggered on MessagingSession (Update, After-Save). When a tracked messaging session transitions to Status=Ended on the tracked MessagingChannel, find the handling agent, confirm the agent has NO other active AgentWork tied to a different WorkItem (0% other capacity used) and is on either "Messaging - Available" duplicate, then publish an Omni_Presence_Command__e event to restore All - Available. If other active work exists, presence stays. Complements SFI_Toggle_Messaging_Presence_On_AgentWork.</description>
+    <environments>Default</environments>
+    <interviewLabel>SFI Restore Presence On Messaging Session End {!$Flow.CurrentDateTime}</interviewLabel>
+    <label>SFI Restore Presence On Messaging Session End</label>
+    <processMetadataValues>
+        <name>BuilderType</name>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
+    </processMetadataValues>
+    <processMetadataValues>
+        <name>CanvasMode</name>
+        <value>
+            <stringValue>AUTO_LAYOUT_CANVAS</stringValue>
+        </value>
+    </processMetadataValues>
+    <processMetadataValues>
+        <name>OriginBuilderType</name>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
+    </processMetadataValues>
+    <processType>AutoLaunchedFlow</processType>
+    <status>Active</status>
+
+    <constants>
+        <name>Const_Status_Id_All_Available</name>
+        <dataType>String</dataType>
+        <value>
+            <stringValue>__STATUS_ID_ALL_AVAILABLE__</stringValue>
+        </value>
+    </constants>
+    <constants>
+        <name>Const_Status_Id_Messaging_Available_A</name>
+        <dataType>String</dataType>
+        <value>
+            <stringValue>__STATUS_ID_MESSAGING_AVAILABLE_A__</stringValue>
+        </value>
+    </constants>
+    <constants>
+        <name>Const_Status_Id_Messaging_Available_B</name>
+        <dataType>String</dataType>
+        <value>
+            <stringValue>__STATUS_ID_MESSAGING_AVAILABLE_B__</stringValue>
+        </value>
+    </constants>
+    <constants>
+        <name>Const_Status_DevName_All_Available</name>
+        <dataType>String</dataType>
+        <value>
+            <stringValue>__STATUS_DEVNAME_ALL_AVAILABLE__</stringValue>
+        </value>
+    </constants>
+
+    <decisions>
+        <name>Agent_On_Messaging_And_Idle</name>
+        <label>Agent on Messaging AND has 0% other capacity used?</label>
+        <locationX>176</locationX>
+        <locationY>648</locationY>
+        <defaultConnectorLabel>No</defaultConnectorLabel>
+        <rules>
+            <name>Yes_Switch_Back</name>
+            <conditionLogic>1 AND (2 OR 3) AND 4</conditionLogic>
+            <conditions>
+                <leftValueReference>Get_Last_AgentWork.UserId</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>Get_Current_Presence.ServicePresenceStatusId</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <elementReference>Const_Status_Id_Messaging_Available_A</elementReference>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>Get_Current_Presence.ServicePresenceStatusId</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <elementReference>Const_Status_Id_Messaging_Available_B</elementReference>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>Get_Other_Active_Work.Id</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Publish_All_Available</targetReference>
+            </connector>
+            <label>Yes</label>
+        </rules>
+    </decisions>
+
+    <recordCreates>
+        <name>Publish_All_Available</name>
+        <label>Publish All Available</label>
+        <locationX>176</locationX>
+        <locationY>768</locationY>
+        <inputAssignments>
+            <field>Agent_User_Id__c</field>
+            <value>
+                <elementReference>Get_Last_AgentWork.UserId</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Presence_Status_Id__c</field>
+            <value>
+                <elementReference>Const_Status_Id_All_Available</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Presence_Status_DevName__c</field>
+            <value>
+                <elementReference>Const_Status_DevName_All_Available</elementReference>
+            </value>
+        </inputAssignments>
+        <object>Omni_Presence_Command__e</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordCreates>
+
+    <recordLookups>
+        <name>Get_Last_AgentWork</name>
+        <label>Get most recent AgentWork</label>
+        <locationX>176</locationX>
+        <locationY>288</locationY>
+        <assignNullValuesIfNoRecordsFound>true</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>Get_Current_Presence</targetReference>
+        </connector>
+        <filterLogic>1 AND 2</filterLogic>
+        <filters>
+            <field>WorkItemId</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>$Record.Id</elementReference>
+            </value>
+        </filters>
+        <filters>
+            <field>UserId</field>
+            <operator>IsNull</operator>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>AgentWork</object>
+        <sortField>CreatedDate</sortField>
+        <sortOrder>Desc</sortOrder>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+    <recordLookups>
+        <name>Get_Current_Presence</name>
+        <label>Get Current Presence</label>
+        <locationX>176</locationX>
+        <locationY>408</locationY>
+        <assignNullValuesIfNoRecordsFound>true</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>Get_Other_Active_Work</targetReference>
+        </connector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>UserId</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>Get_Last_AgentWork.UserId</elementReference>
+            </value>
+        </filters>
+        <filters>
+            <field>StatusEndDate</field>
+            <operator>IsNull</operator>
+            <value>
+                <booleanValue>true</booleanValue>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>UserServicePresence</object>
+        <sortField>CreatedDate</sortField>
+        <sortOrder>Desc</sortOrder>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+    <recordLookups>
+        <name>Get_Other_Active_Work</name>
+        <label>Get other active AgentWork (0% check)</label>
+        <locationX>176</locationX>
+        <locationY>528</locationY>
+        <assignNullValuesIfNoRecordsFound>true</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>Agent_On_Messaging_And_Idle</targetReference>
+        </connector>
+        <filterLogic>1 AND (2 OR 3) AND 4</filterLogic>
+        <filters>
+            <field>UserId</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>Get_Last_AgentWork.UserId</elementReference>
+            </value>
+        </filters>
+        <filters>
+            <field>Status</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>Opened</stringValue>
+            </value>
+        </filters>
+        <filters>
+            <field>Status</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>Assigned</stringValue>
+            </value>
+        </filters>
+        <filters>
+            <field>WorkItemId</field>
+            <operator>NotEqualTo</operator>
+            <value>
+                <elementReference>$Record.Id</elementReference>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>AgentWork</object>
+        <sortField>CreatedDate</sortField>
+        <sortOrder>Desc</sortOrder>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+
+    <start>
+        <locationX>50</locationX>
+        <locationY>0</locationY>
+        <connector>
+            <targetReference>Get_Last_AgentWork</targetReference>
+        </connector>
+        <doesRequireRecordChangedToMeetCriteria>true</doesRequireRecordChangedToMeetCriteria>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>Status</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>Ended</stringValue>
+            </value>
+        </filters>
+        <filters>
+            <field>MessagingChannelId</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>__CHANNEL_ID_MESSAGING__</stringValue>
+            </value>
+        </filters>
+        <object>MessagingSession</object>
+        <recordTriggerType>Update</recordTriggerType>
+        <triggerType>RecordAfterSave</triggerType>
+    </start>
+</Flow>

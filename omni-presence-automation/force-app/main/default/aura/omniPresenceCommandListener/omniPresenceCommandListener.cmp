@@ -1,0 +1,12 @@
+<aura:component implements="flexipage:availableForAllPageTypes" access="global" controller="PresenceListenerController">
+    <!-- Omni-Channel Toolkit: the only supported way to change an agent's presence status (client-side, in the live console session). -->
+    <lightning:omniToolkitAPI aura:id="omniToolkit"/>
+    <!-- Streaming API subscription to the presence command platform event. -->
+    <lightning:empApi aura:id="empApi"/>
+
+    <aura:attribute name="channelName" type="String" default="/event/Omni_Presence_Command__e" access="private"/>
+    <aura:attribute name="currentUserId" type="String" access="private"/>
+    <aura:attribute name="subscription" type="Object" access="private"/>
+
+    <aura:handler name="init" value="{!this}" action="{!c.onInit}"/>
+</aura:component>

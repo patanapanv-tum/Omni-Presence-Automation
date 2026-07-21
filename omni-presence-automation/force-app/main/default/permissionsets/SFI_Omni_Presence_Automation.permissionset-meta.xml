@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Grants agents access to the Omni-Channel presence statuses used by SFI presence-automation flows. Required so setServicePresenceStatus can switch agents to Messaging - Available.</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>SFI Omni Presence Automation</label>
+    <servicePresenceStatusAccesses>
+        <enabled>true</enabled>
+        <servicePresenceStatus>__STATUS_DEVNAME_MESSAGING_AVAILABLE__</servicePresenceStatus>
+    </servicePresenceStatusAccesses>
+</PermissionSet>

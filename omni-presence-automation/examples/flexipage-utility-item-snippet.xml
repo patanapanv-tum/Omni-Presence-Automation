@@ -1,0 +1,45 @@
+<!--
+  Reference-only snippet.  DO NOT deploy this file directly.
+  ============================================================================
+  This is the XML block that bin/patch-flexipage.sh injects into a target
+  FlexiPage's <flexiPageRegions name="utilityItems"> region.  If you'd rather
+  patch by hand, retrieve the FlexiPage, paste this block just before the
+  <name>utilityItems</name> line inside that region, and deploy it back.
+  ============================================================================
+-->
+<itemInstances>
+    <componentInstance>
+        <componentInstanceProperties>
+            <name>eager</name>
+            <type>decorator</type>
+            <value>true</value>
+        </componentInstanceProperties>
+        <componentInstanceProperties>
+            <name>height</name>
+            <type>decorator</type>
+            <value>1</value>
+        </componentInstanceProperties>
+        <componentInstanceProperties>
+            <name>icon</name>
+            <type>decorator</type>
+            <value>notification</value>
+        </componentInstanceProperties>
+        <componentInstanceProperties>
+            <name>label</name>
+            <type>decorator</type>
+            <value>Presence Automation</value>
+        </componentInstanceProperties>
+        <componentInstanceProperties>
+            <name>scrollable</name>
+            <type>decorator</type>
+            <value>false</value>
+        </componentInstanceProperties>
+        <componentInstanceProperties>
+            <name>width</name>
+            <type>decorator</type>
+            <value>1</value>
+        </componentInstanceProperties>
+        <componentName>c:omniPresenceCommandListener</componentName>
+        <identifier>c_omniPresenceCommandListener</identifier>
+    </componentInstance>
+</itemInstances>
